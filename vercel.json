@@ -2,18 +2,29 @@
   "version": 2,
   "builds": [
     {
-      "src": "api/*.ts",
+      "src": "api/posts.ts",
       "use": "@vercel/node"
     },
     {
-      "src": "dist/**",
-      "use": "@vercel/static"
+      "src": "api/reactions.ts",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
     }
   ],
   "routes": [
     {
-      "src": "/api/(.*)",
-      "dest": "/api/$1.ts"
+      "src": "/api/posts",
+      "dest": "/api/posts.ts"
+    },
+    {
+      "src": "/api/reactions",
+      "dest": "/api/reactions.ts"
     },
     {
       "src": "/(.*)",

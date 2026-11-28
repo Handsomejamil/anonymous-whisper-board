@@ -1,4 +1,4 @@
-import type { Post, Reaction } from '../types';
+import type { Post } from '../types';
 
 export interface PostWithReactions extends Post {
   upvotes: number;
