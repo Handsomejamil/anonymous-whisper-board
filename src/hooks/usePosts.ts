@@ -2,38 +2,49 @@ import { useState, useEffect, useCallback } from 'react';
 import type { PostWithReactions } from '../lib/api';
 import { fetchPosts, createPost, reactToPost } from '../lib/api';
 
-export function usePosts() {
+export function usePosts(parentId?: number) {
   const [posts, setPosts] = useState<PostWithReactions[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const PAGE_SIZE = 20;
 
-  const loadPosts = useCallback(async () => {
+  const loadPosts = useCallback(async (reset = true, parentId = undefined) => {
     try {
       setLoading(true);
-      const data = await fetchPosts();
-      setPosts(data);
+      const offset = reset ? 0 : posts.length;
+      const data = await fetchPosts(offset, PAGE_SIZE, parentId);
+
+      if (reset) {
+        setPosts(data);
+      } else {
+        setPosts(prev => [...prev, ...data]);
+      }
+
+      setHasMore(data.length === PAGE_SIZE);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load posts');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [posts.length, hasMore]);
 
   useEffect(() => {
-    loadPosts();
-  }, [loadPosts]);
+    loadPosts(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parentId]);
 
   const addPost = useCallback(async (content: string, parentId?: number) => {
     try {
       const newPost = await createPost(content, parentId);
-      // Add with zero votes initially
-      setPosts(prev => [{ ...newPost, upvotes: 0, downvotes: 0 }, ...prev]);
+      setPosts(prev => [newPost, ...prev]);
       return newPost;
     } catch (err) {
       throw err;
     }
-  }, []);
+  }, [parentId]);
 
   const toggleReaction = useCallback(async (postId: number, type: 'upvote' | 'downvote') => {
     try {
@@ -59,5 +70,5 @@ export function usePosts() {
     }
   }, []);
 
-  return { posts, loading, error, loadPosts, addPost, toggleReaction };
+  return { posts, loading, loadingMore, error, hasMore, loadPosts, addPost, toggleReaction };
 }

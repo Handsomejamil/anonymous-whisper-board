@@ -3,7 +3,7 @@ import { usePosts } from '../hooks/usePosts';
 import { PostItem } from '../components/PostItem';
 
 export const Feed: React.FC = () => {
-  const { posts, loading, error, addPost, toggleReaction } = usePosts();
+  const { posts, loading, loadingMore, error, hasMore, loadPosts, addPost, toggleReaction } = usePosts();
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -21,6 +21,10 @@ export const Feed: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleLoadMore = () => {
+    loadPosts(false);
   };
 
   return (
@@ -59,18 +63,30 @@ export const Feed: React.FC = () => {
           <div className="text-center py-10 text-slate-400 animate-pulse">Listening to the whispers...</div>
         ) : error ? (
           <div className="bg-red-950/50 border border-red-800 text-red-300 p-4 rounded-xl text-center">
-            Error loading feed: {error}
+            {error}
           </div>
         ) : posts.length === 0 ? (
           <div className="text-center py-12 bg-slate-800/50 border border-slate-800 rounded-xl">
             <p className="text-slate-400">No whispers yet. Be the first to share!</p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {posts.map(post => (
-              <PostItem key={post.id} post={post} onReact={toggleReaction} />
-            ))}
-          </div>
+          <>
+            <div className="space-y-4">
+              {posts.map(post => (
+                <PostItem key={post.id} post={post} onReact={toggleReaction} />
+              ))}
+            </div>
+            
+            {hasMore && !loadingMore && (
+              <button onClick={handleLoadMore} className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 text-sm font-medium transition">
+                Load more whispers →
+              </button>
+            )}
+            
+            {loadingMore && (
+              <div className="text-center py-4 text-slate-400 animate-pulse text-sm">Loading more...</div>
+            )}
+          </>
         )}
       </div>
     </div>

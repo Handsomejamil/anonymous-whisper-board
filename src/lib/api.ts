@@ -3,6 +3,7 @@ import type { Post } from '../types';
 export interface PostWithReactions extends Post {
   upvotes: number;
   downvotes: number;
+  reply_count: number;
 }
 
 export interface ReactionResponse {
@@ -12,13 +13,21 @@ export interface ReactionResponse {
 
 const API_BASE = '/api';
 
-export async function fetchPosts(): Promise<PostWithReactions[]> {
-  const response = await fetch(`${API_BASE}/posts`);
-  if (!response.ok) throw new Error('Failed to fetch posts');
+export async function fetchPosts(offset = 0, limit = 20, parentId?: number): Promise<PostWithReactions[]> {
+  const url = new URL(`${window.location.origin}${API_BASE}/posts`);
+  url.searchParams.append('offset', offset.toString());
+  url.searchParams.append('limit', limit.toString());
+  if (parentId) url.searchParams.append('parent_id', parentId.toString());
+
+  const response = await fetch(url.toString());
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to fetch posts');
+  }
   return response.json();
 }
 
-export async function createPost(content: string, parentId?: number): Promise<Post> {
+export async function createPost(content: string, parentId?: number): Promise<PostWithReactions> {
   const response = await fetch(`${API_BASE}/posts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
