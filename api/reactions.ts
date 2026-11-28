@@ -16,41 +16,7 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
   const ipHash = getIpHash(req);
 
   try {
-    // Basic rate limiting check for reactions (max 20 per minute)
-    const rateLimitCheck = await pool.query(
-      `SELECT reaction_count, window_start FROM rate_limits WHERE ip_hash = $1`,
-      [ipHash]
-    );
-
-    const now = new Date();
-    if (rateLimitCheck.rows.length > 0) {
-      const record = rateLimitCheck.rows[0];
-      const windowStart = new Date(record.window_start);
-      const diffInSeconds = (now.getTime() - windowStart.getTime()) / 1000;
-
-      if (diffInSeconds < 60) {
-        if (record.reaction_count >= 20) {
-          return res.status(429).json({ error: 'Too many reactions. Slow down.' });
-        }
-        await pool.query(
-          `UPDATE rate_limits SET reaction_count = reaction_count + 1 WHERE ip_hash = $1`,
-          [ipHash]
-        );
-      } else {
-        await pool.query(
-          `UPDATE rate_limits SET reaction_count = 1, window_start = $1 WHERE ip_hash = $2`,
-          [now, ipHash]
-        );
-      }
-    } else {
-      await pool.query(
-        `INSERT INTO rate_limits (ip_hash, post_count, reaction_count, window_start) VALUES ($1, 0, 1, $2)`,
-        [ipHash, now]
-      );
-    }
-
     // Insert or toggle reaction
-    // Delete existing reaction if same type (toggle off), or update to new type, or insert
     const existing = await pool.query(
       `SELECT id, type FROM reactions WHERE post_id = $1 AND ip_hash = $2`,
       [post_id, ipHash]

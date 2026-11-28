@@ -5,36 +5,73 @@ import { PostItem } from '../components/PostItem';
 export const Feed: React.FC = () => {
   const { posts, loading, error, addPost, toggleReaction } = usePosts();
   const [content, setContent] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim()) return;
-    await addPost(content);
-    setContent('');
+    try {
+      setSubmitting(true);
+      setFormError(null);
+      await addPost(content);
+      setContent('');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to post');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (loading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error}</div>;
-
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4">
-      <h1 className="text-2xl font-bold mb-6">Anonymous Feed</h1>
-      
-      <form onSubmit={handleSubmit} className="mb-8">
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          className="w-full p-2 border border-gray-300 rounded mb-2"
-          placeholder="What's on your mind?"
-          rows={3}
-        />
-        <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded">Post</button>
-      </form>
+    <div className="min-h-screen bg-slate-900 text-slate-100 py-10 px-4">
+      <div className="max-w-xl mx-auto">
+        <header className="mb-8 text-center">
+          <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
+            Anonymous Whispers
+          </h1>
+          <p className="text-slate-400 text-sm mt-1">Speak your mind, completely anonymously.</p>
+        </header>
 
-      <div>
-        {posts.map(post => (
-          <PostItem key={post.id} post={post} onReact={toggleReaction} />
-        ))}
+        <form onSubmit={handleSubmit} className="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-xl mb-8">
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+            placeholder="What's your secret?"
+            rows={3}
+            maxLength={500}
+          />
+          <div className="flex justify-between items-center mt-3">
+            <span className="text-xs text-slate-500">{500 - content.length} chars left</span>
+            <button
+              type="submit"
+              disabled={submitting || !content.trim()}
+              className="px-5 py-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-lg text-sm transition shadow-lg"
+            >
+              {submitting ? 'Posting...' : 'Share Anonymously'}
+            </button>
+          </div>
+          {formError && <p className="text-red-400 text-xs mt-2">{formError}</p>}
+        </form>
+
+        {loading ? (
+          <div className="text-center py-10 text-slate-400 animate-pulse">Listening to the whispers...</div>
+        ) : error ? (
+          <div className="bg-red-950/50 border border-red-800 text-red-300 p-4 rounded-xl text-center">
+            Error loading feed: {error}
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="text-center py-12 bg-slate-800/50 border border-slate-800 rounded-xl">
+            <p className="text-slate-400">No whispers yet. Be the first to share!</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {posts.map(post => (
+              <PostItem key={post.id} post={post} onReact={toggleReaction} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
